@@ -1,8 +1,3 @@
-// ============================================
-// REDDIT AUTOMATION BACKEND - COMPLETE SERVER
-// Stack: Node.js + Express + MongoDB + Claude AI
-// ============================================
-
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
@@ -17,44 +12,77 @@ require("dotenv").config();
 const app = express();
 
 // ============================================
-// MIDDLEWARE
+// MIDDLEWARE - ترتیب مهم است!
 // ============================================
-app.use(cors());
+
+// 1. CORS را اول فعال کنید
+app.use(
+  cors({
+    origin: "*",
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+);
+
+// 2. برای اطمینان بیشتر
+app.use((req, res, next) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header(
+    "Access-Control-Allow-Methods",
+    "GET, POST, PUT, DELETE, OPTIONS",
+  );
+  res.header(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization",
+  );
+  res.header("Access-Control-Allow-Credentials", "true");
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
+// 3. Body parsers
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // ============================================
-// MONGODB SCHEMAS
-// ============================================
-
-// ============================================
-// AI INTEGRATION - CLAUDE API
-// ============================================
-
-const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || "";
-
-// ============================================
-// API ENDPOINTS
+// API ENDPOINTS - قبل از root route
 // ============================================
 app.use("/api", getClientData);
 app.use("/api", createPersona);
 app.use("/api", settings);
-
-// ============================================
-// PERSONAS
-// ============================================
 app.use("/api", toggleStatusPersona);
 app.use("/api", deletePersonas);
-
-// ============================================
-// CALENDAR
-// ============================================
 app.use("/api", generateCalendar);
 
+// ============================================
+// ROOT ROUTE - در آخر
+// ============================================
+app.get("/", (req, res) => {
+  // فقط GET و فقط برای "/"
+  res.json({
+    message: "Reddit Mastermind API",
+    status: "running",
+    endpoints: [
+      "GET /api/getClientData",
+      "POST /api/createPersona",
+      "POST /api/settings",
+      "POST /api/toggleStatusPersona/:id",
+      "DELETE /api/personas/:id",
+      "POST /api/calendar/generate",
+    ],
+  });
+});
+
+// 404 Handler
 app.use((req, res) => {
   res.status(404).json({ error: "Endpoint not found" });
 });
 
+// Error Handler
 app.use((err, req, res, next) => {
   console.error("Server Error:", err);
   res
@@ -75,25 +103,14 @@ mongoose
     console.log("✅ MongoDB Connected");
     console.log(`📊 Database: ${mongoose.connection.name}`);
 
-    // await createDefaultData();
-
     app.listen(PORT, () => {
       console.log(`\n🚀 Server running on port ${PORT}`);
       console.log(`📡 API Base URL: http://localhost:${PORT}/api`);
-      console.log(
-        `🤖 AI Status: ${
-          ANTHROPIC_API_KEY ? "Configured ✅" : "Not configured ⚠️"
-        }`,
-      );
-      console.log("\n📋 Available Endpoints:");
       console.log("\n✨ Server ready to accept requests!\n");
     });
   })
   .catch((err) => {
     console.error("❌ MongoDB Connection Error:", err.message);
-    console.error("\n💡 Make sure MongoDB is running:");
-    console.error("   - Local: mongod");
-    console.error("   - Or update MONGODB_URI in .env file\n");
     process.exit(1);
   });
 
